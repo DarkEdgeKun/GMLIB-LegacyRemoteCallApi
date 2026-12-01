@@ -7,7 +7,9 @@
 
 ItemInstance::ItemInstance() : ItemStackBase() {}
 
-ItemDescriptor::ItemDescriptor(ItemDescriptor const& rhs) { *this = rhs; }
+// 26.60: ItemDescriptor 的拷贝构造函数在头文件里是隐式声明的（且因 std::unique_ptr 成员被删除），
+// 这里不能再给出定义 —— clang 会报 "definition of implicitly declared copy constructor"。
+// 需要拷贝语义的地方一律走 operator=(ItemDescriptor const&)，它仍然有 MCAPI 导出。
 
 ItemDescriptorCount::ItemDescriptorCount() : mStackSize(0) {}
 
