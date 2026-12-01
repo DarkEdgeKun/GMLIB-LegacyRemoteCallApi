@@ -1008,7 +1008,9 @@ void Export_Compatibility_API() {
                 RecipeIngredient ingredient;
                 static_cast<ItemDescriptor&>(ingredient) = ItemDescriptor(ing, 0);
                 ingredient.mStackSize                    = 1;
-                types.push_back(Recipes::Type{(Item*)ingredient.getItem(), ingredient.getBlock(), ingredient, rt++});
+                Item*  itemPtr  = (Item*)ingredient.getItem();
+                Block const* blockPtr = ingredient.getBlock();
+                types.push_back(Recipes::Type{itemPtr, blockPtr, std::move(ingredient), rt++});
             }
             auto tmp     = RecipeUnlockingRequirement();
             tmp.mContext = RecipeUnlockingRequirement::UnlockingContext::AlwaysUnlocked;
