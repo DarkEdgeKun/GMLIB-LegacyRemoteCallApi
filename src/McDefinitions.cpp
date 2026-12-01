@@ -1,8 +1,14 @@
 #include "Global.h"
 
-// 26.60: bedrock_runtime_api.lib 现在自带这些构造函数的定义（26.51 时代缺失，
-// 所以才在本地补 ItemInstance / ItemDescriptorCount / StaticOptimizedString 的
-// 构造函数）。本地再定义一次会触发 LNK2005 "already defined"。
+// 26.60: bedrock_runtime_api.lib 已经导出 ItemInstance::ItemInstance()（26.51 时代缺失，
+// 本地补过，现在再定义会 LNK2005），所以这里不再定义 ItemInstance。
 //
-// 若后续某个版本又开始缺符号，链接器会报 unresolved external，届时在这里按需补回，
-// 但不要重复定义 ItemDescriptor 的拷贝构造函数 —— 它在头里是隐式声明且被删除的。
+// 但仍有两个构造函数在 26.60 的导入库里找不到：
+//   - Bedrock::StaticOptimizedString::StaticOptimizedString()  (SemVersion 构造函数引用)
+//   - ItemDescriptorCount::ItemDescriptorCount()               (Recipes::Type 的 std::vector 引用)
+// 两者都不含额外成员状态，可以在本地补齐。ItemDescriptor 的拷贝构造函数不能碰 ——
+// 它在头里是隐式声明且因 std::unique_ptr 成员被删除。
+
+Bedrock::StaticOptimizedString::StaticOptimizedString() : mData{} {}
+
+ItemDescriptorCount::ItemDescriptorCount() : mStackSize(0) {}
