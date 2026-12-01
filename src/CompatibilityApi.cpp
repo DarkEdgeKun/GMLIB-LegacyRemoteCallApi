@@ -1002,15 +1002,21 @@ void Export_Compatibility_API() {
            std::vector<std::string> ingredients,
            ItemStack*               result) -> void {
             if (!GMLevel::getInstance().has_value()) return;
-            std::vector<Recipes::Type> types;
+            // 26.60: RecipeIngredient 既不可拷贝也不可移动 —— ItemDescriptor 持有
+            // std::unique_ptr 且声明了自定义析构，隐式移动构造被抑制、拷贝构造被删除，
+            // 于是 Recipes::Type 整体也不可拷贝/移动，无法放进可扩容的 vector 或用 push_back。
+            // 这里一次性构造好 N 个默认 Type（不需要搬移），再在 TypedStorage 内原地赋值。
+            size_t const               ingredientCount = ingredients.size();
+            std::vector<Recipes::Type> types(ingredientCount);
             char                       rt = 'A';
-            for (auto& ing : ingredients) {
-                RecipeIngredient ingredient;
-                static_cast<ItemDescriptor&>(ingredient) = ItemDescriptor(ing, 0);
+            for (size_t i = 0; i < ingredientCount; ++i) {
+                Recipes::Type&    t          = types[i];
+                RecipeIngredient& ingredient = t.mIngredient.get();
+                static_cast<ItemDescriptor&>(ingredient) = ItemDescriptor(ingredients[i], 0);
                 ingredient.mStackSize                    = 1;
-                Item*  itemPtr  = (Item*)ingredient.getItem();
-                Block const* blockPtr = ingredient.getBlock();
-                types.push_back(Recipes::Type{itemPtr, blockPtr, std::move(ingredient), rt++});
+                t.mItem                                  = (Item*)ingredient.getItem();
+                t.mBlock                                 = ingredient.getBlock();
+                t.mC                                     = rt++;
             }
             auto tmp     = RecipeUnlockingRequirement();
             tmp.mContext = RecipeUnlockingRequirement::UnlockingContext::AlwaysUnlocked;
